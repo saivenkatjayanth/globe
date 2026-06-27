@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shop_name }} - {{ active_category }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Welcome to {{ shop_name }}</h1>
+    <p>Quality electronics at the best prices. Add items to your cart and order instantly via WhatsApp!</p>
+</section>
+
+<section class="products-section">
+    <h2 class="section-title">{{ active_category }} {% if active_category != 'All' %}Products{% else %}Our Products{% endif %}</h2>
+
+    {% if products|length == 0 %}
+        <p class="empty-msg">No products in this category yet. Please check back soon!</p>
+    {% else %}
+    <div class="product-grid">
+        {% for product in products %}
+        <div class="product-card">
+            <div class="product-image">
+                <img src="{{ product.image }}" alt="{{ product.name }}" onerror="this.src='/static/images/products/placeholder.png'">
+            </div>
+            <div class="product-info">
+                <span class="product-category">{{ product.category }}</span>
+                <h3 class="product-name">{{ product.name }}</h3>
+                <p class="product-desc">{{ product.description }}</p>
+                <p class="product-price">₹{{ "%.2f"|format(product.price) }}</p>
+                <button class="btn btn-add-cart"
+                        data-id="{{ product.id }}"
+                        data-name="{{ product.name }}"
+                        data-price="{{ product.price }}"
+                        data-image="{{ product.image }}"
+                        onclick="addToCartFromCard(this)">
+                    Add to Cart
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function addToCartFromCard(btn) {
+        const product = {
+            id: parseInt(btn.dataset.id),
+            name: btn.dataset.name,
+            price: parseFloat(btn.dataset.price),
+            image: btn.dataset.image
+        };
+        addToCart(product);
+        showToast(product.name + " added to cart");
+    }
+</script>
+{% endblock %}

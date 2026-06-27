@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shop_name }} - Your Cart{% endblock %}
+
+{% block content %}
+<section class="cart-section">
+    <h2 class="section-title">Your Cart</h2>
+
+    <div id="cartEmptyMsg" class="empty-msg" style="display:none;">
+        Your cart is empty. <a href="/">Browse products</a> to add items.
+    </div>
+
+    <div id="cartTable" class="cart-table-wrap">
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th>Subtotal</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="cartItemsBody">
+                <!-- filled by JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <div class="cart-summary" id="cartSummary" style="display:none;">
+        <div class="cart-total-row">
+            <span>Total</span>
+            <span id="cartTotal">₹0.00</span>
+        </div>
+
+        <div class="customer-info">
+            <label for="customerName">Your Name (optional)</label>
+            <input type="text" id="customerName" placeholder="Enter your name">
+
+            <label for="customerAddress">Delivery Address (optional)</label>
+            <textarea id="customerAddress" placeholder="Enter your address" rows="2"></textarea>
+        </div>
+
+        <div class="cart-actions">
+            <button class="btn btn-secondary" onclick="clearCart()">Clear Cart</button>
+            <a id="whatsappOrderBtn" class="btn btn-whatsapp" href="#" target="_blank" rel="noopener">
+                📲 Order via WhatsApp
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const WHATSAPP_NUMBER = "{{ whatsapp_number }}";
+
+    function renderCartPage() {
+        const cart = getCart();
+        const tbody = document.getElementById('cartItemsBody');
+        const emptyMsg = document.getElementById('cartEmptyMsg');
+        const cartTable = document.getElementById('cartTable');
+        const cartSummary = document.getElementById('cartSummary');
+
+        tbody.innerHTML = '';
+
+        if (cart.length === 0) {
+            emptyMsg.style.display = 'block';
+            cartTable.style.display = 'none';
+            cartSummary.style.display = 'none';
+            return;
+        }
+
+        emptyMsg.style.display = 'none';
+        cartTable.style.display = 'block';
+        cartSummary.style.display = 'block';
+
+        let total = 0;
+
+        cart.forEach(item => {
+            const subtotal = item.price * item.qty;
+            total += subtotal;
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="cart-product-cell">
+                    <img src="${item.image}" alt="${item.name}" class="cart-thumb" onerror="this.src='/static/images/products/placeholder.png'">
+                    <span>${item.name}</span>
+                </td>
+                <td>₹${item.price.toFixed(2)}</td>
+                <td>
+                    <div class="qty-control">
+                        <button onclick="changeQty(${item.id}, -1)">-</button>
+                        <span>${item.qty}</span>
+                        <button onclick="changeQty(${item.id}, 1)">+</button>
+                    </div>
+                </td>
+                <td>₹${subtotal.toFixed(2)}</td>
+                <td><button class="remove-btn" onclick="removeFromCart(${item.id})">✕</button></td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        document.getElementById('cartTotal').textContent = '₹' + total.toFixed(2);
+        updateWhatsAppLink();
+    }
+
+    function changeQty(id, delta) {
+        updateQty(id, delta);
+        renderCartPage();
+    }
+
+    function buildWhatsAppMessage() {
+        const cart = getCart();
+        const name = document.getElementById('customerName').value.trim();
+        const address = document.getElementById('customerAddress').value.trim();
+
+        let message = `Hello ${"{{ shop_name }}"}! I would like to place an order:\n\n`;
+
+        let total = 0;
+        cart.forEach((item, idx) => {
+            const subtotal = item.price * item.qty;
+            total += subtotal;
+            message += `${idx + 1}. ${item.name}\n   Qty: ${item.qty} x ₹${item.price.toFixed(2)} = ₹${subtotal.toFixed(2)}\n`;
+        });
+
+        message += `\nTotal: ₹${total.toFixed(2)}`;
+
+        if (name) {
+            message += `\n\nName: ${name}`;
+        }
+        if (address) {
+            message += `\nDelivery Address: ${address}`;
+        }
+
+        message += `\n\nPlease confirm availability and delivery details. Thank you!`;
+
+        return message;
+    }
+
+    function updateWhatsAppLink() {
+        const link = document.getElementById('whatsappOrderBtn');
+        const message = buildWhatsAppMessage();
+        const encoded = encodeURIComponent(message);
+        link.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`;
+    }
+
+    // Update the link live as the user types name/address
+    document.getElementById('customerName').addEventListener('input', updateWhatsAppLink);
+    document.getElementById('customerAddress').addEventListener('input', updateWhatsAppLink);
+
+    document.getElementById('whatsappOrderBtn').addEventListener('click', function() {
+        updateWhatsAppLink();
+    });
+
+    renderCartPage();
+</script>
+{% endblock %}
